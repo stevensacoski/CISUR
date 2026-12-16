@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="PC Carto">
+  <rect width="128" height="128" rx="28" fill="#14283c"/>
+  <!-- Manzanas: verde = validada, rosa = sin validar (los colores del mapa) -->
+  <rect x="16" y="40" width="40" height="32" rx="5" fill="#2fb344"/>
+  <rect x="62" y="40" width="50" height="32" rx="5" fill="#ff5c8a"/>
+  <rect x="16" y="78" width="40" height="34" rx="5" fill="#ff5c8a"/>
+  <rect x="62" y="78" width="50" height="34" rx="5" fill="#2fb344"/>
+  <!-- Marcador con tilde -->
+  <path d="M88 100 C74 80 64 68 64 50 A24 24 0 1 1 112 50 C112 68 102 80 88 100 Z"
+        fill="#00c2d1" stroke="#14283c" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M77 49 l8 8 l15 -15" fill="none" stroke="#04252a" stroke-width="7"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

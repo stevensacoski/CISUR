@@ -246,3 +246,23 @@ button { font: inherit; color: inherit; }
 .usuario .btn-texto { margin-left: auto; }
 .tarjeta .btn { margin-top: 8px; align-self: flex-start; }
 .centrado { text-align: center; }
+
+/* ---------- Entrada ---------- */
+.entrada {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: max(48px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
+  background: radial-gradient(120% 70% at 50% 0%, #1f4566 0%, #14283c 55%, #10202f 100%);
+  text-align: center;
+}
+.entrada-marca { margin-top: 6vh; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.entrada-logo { width: 116px; height: 116px; border-radius: 28px; box-shadow: 0 14px 40px rgba(0,0,0,.45); animation: aparecer .6s ease-out; }
+.entrada h1 { margin: 14px 0 0; font-size: 38px; letter-spacing: -.5px; }
+.entrada-lema { margin: 0; color: #bcd0e0; font-size: 16px; }
+.entrada-acciones { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; margin: 32px 0; }
+.entrada-acciones .form { text-align: left; }
+.entrada-pie { color: #7f97ab; font-size: 13px; margin: 0; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(12px) scale(.92); } to { opacity: 1; transform: none; } }
+.barra-logo { width: 34px; height: 34px; border-radius: 9px; flex: none; }
+.barra #salir { margin-left: auto; flex: none; }
+.aviso-invitado { background: rgba(255,213,79,.12); border: 1px solid rgba(255,213,79,.35); color: #ffe08a; border-radius: 10px; padding: 10px 12px; font-size: 14px; text-align: center; }
