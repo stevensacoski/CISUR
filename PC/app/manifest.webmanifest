@@ -1,6 +1,6 @@
 {
-  "name": "PC · Precisión Cartográfica",
-  "short_name": "PC",
+  "name": "PC Carto",
+  "short_name": "PC Carto",
   "description": "Relevamiento y validación de cartografía de barrios populares, sin conexión.",
   "lang": "es",
   "start_url": "./",

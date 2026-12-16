@@ -3,7 +3,7 @@
 
 import {
   listarBarrios, obtenerBarrio, obtenerCapa, obtenerTabla, obtenerFamilias, borrarBarrio,
-  pedirPersistencia, espacio, listarCambios, todasLasFeatures,
+  pedirPersistencia, espacio, listarCambios, todasLasFeatures, actualizarBarrio,
 } from './db.js';
 import { cambiarValidacion } from './edicion.js';
 import { estadoFamilia, ESTADOS } from './familias.js';
@@ -21,99 +21,133 @@ const ES_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 // Barrio de ejemplo para practicar: cartografía real de Salas con familias INVENTADAS.
 const RUTA_EJEMPLO = 'ejemplo/salas_ejemplo.zip';
 
+// ---------- Modo: usuario (con Supabase) o invitado (solo práctica, sin sincronizar) ----------
+
+const ID_EJEMPLO = 1409;
+const modo = () => (sesion() ? 'usuario' : localStorage.getItem('pc-modo') === 'invitado' ? 'invitado' : null);
+
+// ---------- Pantalla de entrada ----------
+
+function pantallaEntrada({ conFormulario = false } = {}) {
+  const prueba = ES_PRUEBA ? '<span class="estado-chip mod">servidor de prueba</span>' : '';
+  app.innerHTML = `
+    <main class="entrada">
+      <div class="entrada-marca">
+        <img class="entrada-logo" src="icons/logo.svg" alt="">
+        <h1>PC Carto</h1>
+        <p class="entrada-lema">Cartografía de barrios populares,<br>desde el territorio</p>
+        ${prueba}
+      </div>
+      <div class="entrada-acciones">
+        ${conFormulario ? `
+          <form id="ingreso" class="form" autocomplete="on">
+            <label class="campo"><span class="campo-et">Correo</span>
+              <input id="ing-email" type="email" autocomplete="username" required></label>
+            <label class="campo"><span class="campo-et">Contraseña</span>
+              <input id="ing-clave" type="password" autocomplete="current-password" required></label>
+            <button class="btn btn-pri btn-bloque btn-grande" type="submit">Ingresar</button>
+          </form>
+          <button id="ent-volver" class="btn btn-texto btn-bloque">← Volver</button>`
+        : `
+          <button id="ent-usuario" class="btn btn-pri btn-bloque btn-grande" ${HAY_SERVIDOR ? '' : 'disabled'}>Entrar con usuario</button>
+          <button id="ent-invitado" class="btn btn-sec btn-bloque btn-grande">Entrar como invitado</button>
+          <p class="ayuda centrado">Como invitado podés practicar con un barrio de ejemplo.<br>Lo que hagas queda solo en este teléfono.</p>`}
+      </div>
+      <p class="entrada-pie">CISUR · Precisión Cartográfica</p>
+    </main>`;
+
+  document.getElementById('ent-usuario')?.addEventListener('click', () => pantallaEntrada({ conFormulario: true }));
+  document.getElementById('ent-volver')?.addEventListener('click', () => pantallaEntrada());
+  document.getElementById('ent-invitado')?.addEventListener('click', () => {
+    localStorage.setItem('pc-modo', 'invitado');
+    pantallaInicio();
+  });
+  const form = document.getElementById('ingreso');
+  if (form) {
+    document.getElementById('ing-email').focus();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button');
+      btn.disabled = true;
+      try {
+        toast('Ingresando…', 0);
+        const s = await ingresar(document.getElementById('ing-email').value, document.getElementById('ing-clave').value);
+        localStorage.removeItem('pc-modo');
+        toast(`Hola, ${s.nombre || s.email}`);
+        pantallaInicio();
+      } catch (err) {
+        toast(err.message, 5000);
+        btn.disabled = false;
+      }
+    });
+  }
+}
+
 // ---------- Inicio ----------
 
 async function pantallaInicio() {
+  const m = modo();
+  if (!m) return pantallaEntrada();
+  const s = sesion();
   const barrios = await listarBarrios();
   const esp = await espacio();
+  const gabinete = s?.rol === 'gabinete';
+  const tieneEjemplo = barrios.some((b) => b.id === ID_EJEMPLO);
   app.innerHTML = `
     <header class="barra">
-      <div class="barra-titulo"><strong>PC</strong><span>Precisión Cartográfica</span></div>
+      <img class="barra-logo" src="icons/logo.svg" alt="">
+      <div class="barra-titulo"><strong>PC Carto</strong>
+        <span>${m === 'usuario' ? `👤 ${esc(s.nombre || s.email)}${gabinete ? ' · gabinete' : ''}` : '👤 Invitado (prueba)'}${ES_PRUEBA ? ' · servidor de prueba' : ''}</span></div>
+      <button id="salir" class="btn btn-chico btn-sec">Salir</button>
     </header>
     <main class="contenido">
-      ${bloqueServidor()}
       <h2 class="seccion">Barrios en este teléfono</h2>
-      ${barrios.length ? '' : `<p class="vacio">Todavía no cargaste ningún barrio.<br>
-        Cargalo acá con internet, antes de salir al territorio.</p>`}
+      ${barrios.length ? '' : `<p class="vacio">${m === 'usuario'
+        ? 'Todavía no bajaste ningún barrio.<br>Bajalo con internet, antes de salir al territorio.'
+        : 'Para practicar, usá el barrio de ejemplo.'}</p>`}
       <ul class="lista-barrios">
         ${barrios.map((b) => `
           <li><a class="tarjeta" href="#/barrio/${b.id}">
-            <span class="tarjeta-titulo">${esc(b.nombre)}</span>
+            <span class="tarjeta-titulo">${esc(b.nombre)}${b.origen === 'ejemplo' ? ' <span class="estado-chip mod">práctica</span>' : ''}</span>
             <span class="tarjeta-sub">${esc(b.propiedades.localidad || '')}${b.propiedades.departamento ? `, ${esc(b.propiedades.departamento)}` : ''} · RENABAP ${b.id}</span>
             <span class="tarjeta-sub">${b.ultimaSync ? `Sincronizado el ${fechaLegible(b.ultimaSync)}` : `Cargado el ${fechaLegible(b.cargado)}`}</span>
           </a></li>`).join('')}
       </ul>
-      <label class="btn btn-pri btn-bloque">
-        Cargar barrio (.zip)
-        <input id="archivo" type="file" accept=".zip,.geojson,.json,.csv,.mbtiles" multiple hidden>
-      </label>
-      <p class="ayuda">Elegí el .zip del barrio que prepara el gabinete (capas, familias e imagen satelital).
-        También podés elegir los archivos sueltos.</p>
-      <button id="ejemplo" class="btn btn-sec btn-bloque">Cargar barrio de ejemplo para practicar</button>
+      ${m === 'usuario' ? '<a class="btn btn-pri btn-bloque btn-grande" href="#/servidor">⬇ Bajar barrio del servidor</a>' : ''}
+      ${tieneEjemplo ? '' : `<button id="ejemplo" class="btn ${m === 'usuario' ? 'btn-sec' : 'btn-pri btn-grande'} btn-bloque">Usar barrio de ejemplo</button>`}
+      ${gabinete ? `
+        <h2 class="seccion">Gabinete</h2>
+        <label class="btn btn-sec btn-bloque">Cargar barrio desde .zip (para publicarlo)
+          <input id="archivo" type="file" accept=".zip,.geojson,.json,.csv,.mbtiles" multiple hidden></label>` : ''}
       ${esp ? `<p class="ayuda pie">Espacio usado: ${bytesLegibles(esp.usado)}
-        ${esp.persistente ? '· Datos protegidos ✓' : '· <span class="alerta-txt">El navegador podría borrar los datos si falta espacio</span>'}</p>` : ''}
+        ${esp.persistente ? '· Datos protegidos ✓' : ''}</p>` : ''}
     </main>`;
 
-  document.getElementById('archivo').addEventListener('change', (e) => cargar([...e.target.files]));
-  conectarServidor();
+  document.getElementById('archivo')?.addEventListener('change', (e) => cargar([...e.target.files]));
+  document.getElementById('salir').addEventListener('click', async () => {
+    const txt = m === 'usuario'
+      ? '¿Salir de tu usuario en este teléfono? Los barrios y los cambios quedan guardados.'
+      : '¿Salir del modo invitado?';
+    if (!(await confirmar(txt, { si: 'Salir' }))) return;
+    salir();
+    localStorage.removeItem('pc-modo');
+    pantallaEntrada();
+  });
   document.getElementById('ejemplo')?.addEventListener('click', async () => {
     try {
-      toast('Descargando ejemplo…', 0);
+      toast('Preparando el barrio de ejemplo…', 0);
       const r = await fetch(RUTA_EJEMPLO);
-      if (!r.ok) throw new Error('No encontré el zip de ejemplo en la carpeta del proyecto.');
+      if (!r.ok) throw new Error('No encontré el barrio de ejemplo.');
       const blob = await r.blob();
-      cargar([new File([blob], 'salas_ejemplo.zip')]);
+      const b = await importarBarrio([new File([blob], 'salas_ejemplo.zip')], (t) => toast(t, 0));
+      await actualizarBarrio({ ...b, origen: 'ejemplo' });
+      await pedirPersistencia();
+      ocultarToast();
+      location.hash = `#/barrio/${b.id}`;
     } catch (err) {
+      console.error(err);
       toast(err.message, 5000);
     }
-  });
-}
-
-// ---------- Servidor: ingreso y barrios para bajar ----------
-
-function bloqueServidor() {
-  if (!HAY_SERVIDOR) return '';
-  const s = sesion();
-  const prueba = ES_PRUEBA ? ' <span class="estado-chip mod">servidor de prueba</span>' : '';
-  if (!s) {
-    return `<div class="servidor">
-      <h2 class="seccion">Ingresar${prueba}</h2>
-      <form id="ingreso" class="form" autocomplete="on">
-        <label class="campo"><span class="campo-et">Correo</span>
-          <input id="ing-email" type="email" autocomplete="username" required></label>
-        <label class="campo"><span class="campo-et">Contraseña</span>
-          <input id="ing-clave" type="password" autocomplete="current-password" required></label>
-        <button class="btn btn-pri btn-bloque" type="submit">Ingresar</button>
-      </form>
-      <p class="ayuda">Se ingresa una sola vez en cada teléfono. Hace falta para bajar barrios y sincronizar.</p>
-    </div>`;
-  }
-  return `<div class="servidor">
-    <p class="usuario">👤 ${esc(s.nombre || s.email)} <small>${s.rol === 'gabinete' ? 'gabinete' : 'campo'}</small>${prueba}
-      <button id="salir" class="btn-texto">Salir</button></p>
-    <a class="btn btn-sec btn-bloque" href="#/servidor">⬇ Bajar barrio del servidor</a>
-  </div>`;
-}
-
-function conectarServidor() {
-  document.getElementById('ingreso')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('button');
-    btn.disabled = true;
-    try {
-      toast('Ingresando…', 0);
-      const s = await ingresar(document.getElementById('ing-email').value, document.getElementById('ing-clave').value);
-      toast(`Hola, ${s.nombre || s.email}`);
-      pantallaInicio();
-    } catch (err) {
-      toast(err.message, 5000);
-      btn.disabled = false;
-    }
-  });
-  document.getElementById('salir')?.addEventListener('click', async () => {
-    if (!(await confirmar('¿Salir de tu usuario en este teléfono? Lo cargado y los cambios quedan guardados.', { si: 'Salir' }))) return;
-    salir();
-    pantallaInicio();
   });
 }
 
@@ -267,8 +301,10 @@ async function pantallaBarrio(id) {
           </div>`).join('')}
       </div>
       <a class="btn btn-pri btn-bloque btn-grande" href="#/mapa/${b.id}">Abrir mapa</a>
-      ${HAY_SERVIDOR ? `<button id="sincronizar" class="btn btn-sec btn-bloque">⇅ Sincronizar${pendientes ? ` (${pendientes})` : ''}</button>` : ''}
-      <p class="ayuda centrado">${pendientes
+      ${b.origen === 'ejemplo' || !sesion()
+        ? `<p class="aviso-invitado">${b.origen === 'ejemplo' ? 'Barrio de práctica' : 'Modo invitado'}: lo que hagas queda solo en este teléfono, no se sincroniza.</p>`
+        : `<button id="sincronizar" class="btn btn-sec btn-bloque">⇅ Sincronizar${pendientes ? ` (${pendientes})` : ''}</button>`}
+      <p class="ayuda centrado">${b.origen === 'ejemplo' || !sesion() ? '' : pendientes
         ? `${pendientes} ${pendientes === 1 ? 'cambio guardado' : 'cambios guardados'} en el teléfono, sin sincronizar.`
         : 'No hay cambios pendientes de sincronizar.'}
         ${b.ultimaSync ? `<br>Última sincronización: ${fechaLegible(b.ultimaSync)} ${new Date(b.ultimaSync).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>

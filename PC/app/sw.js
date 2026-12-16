@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet.
 // Al cambiar cualquier archivo de la app, subir VERSION para que los teléfonos se actualicen.
-const VERSION = 'pc-v5';
+const VERSION = 'pc-v6';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -23,7 +23,7 @@ const ARCHIVOS = [
   'vendor/sql-wasm.wasm',
   'vendor/fflate.js',
   'fonts/Open%20Sans%20Semibold/0-255.pbf',
-  'icons/icon-192.png',
+  'icons/logo.svg', 'icons/icon-192.png',
   'icons/icon-512.png',
 ];
 
