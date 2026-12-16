@@ -1,0 +1,8 @@
+{
+  "name": "pc-pruebas",
+  "private": true,
+  "type": "module",
+  "description": "Servidor de prueba que imita a Supabase (solo para desarrollo).",
+  "scripts": { "servidor": "node servidor_prueba.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
+}

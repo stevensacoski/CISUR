@@ -1,0 +1,20 @@
+# Datos reales de barrios: van a Supabase (con usuario y contraseña), no al repositorio de código,
+# que es público.
+Barrio ejemplo/
+*.mbtiles
+*.zip
+familias*.csv
+integrantes*.csv
+
+# Excepción: barrio de ejemplo para practicar (familias inventadas).
+!app/ejemplo/salas_ejemplo.zip
+
+# Material interno
+*.pptx
+
+.claude/settings.local.json
+pruebas/node_modules/
+pruebas/*.log
+
+# Configuración local de Claude Code
+.claude/
