@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mejorar lo que ya existe</title>
+<meta name="claude:search" content="Informe interactivo sobre políticas públicas de mejoramiento habitacional en barrios populares de Argentina, Chile y Colombia, basado en un estudio de CISUR. El lector recorre los datos del déficit, un explorador comparado de 12 programas con filtros, un simulador de las 7 tensiones de diseño y las conclusiones. Es un reportaje de datos con scrollytelling, matriz comparada y trade-offs interactivos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: single long-read column with full-bleed data sections; sticky progress rail; editorial neutrals + ladrillo/agua accents */
+:root{
+  --paper:#eef3f3;
+  --surface:#ffffff;
+  --surface-2:#e6f0f0;
+  --ink:#172a30;
+  --muted:#57696e;
+  --faint:#869fa2;
+  --line:#d8e6e6;
+  --line-strong:#bbd0d0;
+  --accent:#f73484;        /* CISUR magenta */
+  --accent-ink:#c71a66;
+  --agua:#357f93;          /* CISUR teal */
+  --agua-ink:#286073;
+  --petrol:#355868;        /* CISUR petrol */
+  --aqua-soft:#b9e4e3;     /* CISUR aqua claro */
+  /* chart series (CISUR brand) */
+  --s-nac:#355868;
+  --s-bp:#f73484;
+  --grid:#e2ecec;
+  --baseline:#b4caca;
+  --focus:#f73484;
+  /* illustration */
+  --ill-ink:#223840;
+  --ill-wall:#eef4f4;
+  --ill-wall2:#d2e1e1;
+  --ill-roof:#bdcfcf;
+  --ill-ground:#dcebeb;
+  --ill-warm:#cf9070;
+  --ill-warm2:#aa7049;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0d191d;
+    --surface:#132228;
+    --surface-2:#192d33;
+    --ink:#e7f1f1;
+    --muted:#9bb2b5;
+    --faint:#6b858a;
+    --line:#26383e;
+    --line-strong:#375159;
+    --accent:#ff579c;
+    --accent-ink:#ff87b8;
+    --agua:#49aabe;
+    --agua-ink:#68c3d4;
+    --petrol:#6f97a8;
+    --aqua-soft:#2f6060;
+    --s-nac:#6f97a8;
+    --s-bp:#ff579c;
+    --grid:#213a40;
+    --baseline:#395259;
+    --focus:#ff579c;
+    --ill-ink:#c6d6d8;
+    --ill-wall:#2a3f45;
+    --ill-wall2:#1e3036;
+    --ill-roof:#35494f;
+    --ill-ground:#152429;
+    --ill-warm:#b5795d;
+    --ill-warm2:#8c5a43;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0d191d;
+  --surface:#132228;
+  --surface-2:#192d33;
+  --ink:#e7f1f1;
+  --muted:#9bb2b5;
+  --faint:#6b858a;
+  --line:#26383e;
+  --line-strong:#375159;
+  --accent:#ff579c;
+  --accent-ink:#ff87b8;
+  --agua:#49aabe;
+  --agua-ink:#68c3d4;
+  --petrol:#6f97a8;
+  --aqua-soft:#2f6060;
+  --s-nac:#6f97a8;
+  --s-bp:#ff579c;
+  --grid:#213a40;
+  --baseline:#395259;
+  --focus:#ff579c;
+  --ill-ink:#c6d6d8;
+  --ill-wall:#2a3f45;
+  --ill-wall2:#1e3036;
+  --ill-roof:#35494f;
+  --ill-ground:#152429;
+  --ill-warm:#b5795d;
+  --ill-warm2:#8c5a43;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Source Serif 4",Georgia,"Times New Roman",serif;
+  font-size:19px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  font-optical-sizing:auto;
+}
+h1,h2,h3,.ui,.eyebrow,.tag,button,th,.num,.data{font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif}
+.num,.tabular{font-variant-numeric:tabular-nums}
+
+/* ---- progress rail ---- */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:60;transition:width .1s linear}
+.dots{position:fixed;right:max(14px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:55;display:flex;flex-direction:column;gap:11px}
+@media (max-width:760px){.dots{display:none}}
+.dots a{width:9px;height:9px;border-radius:50%;background:var(--line-strong);border:none;padding:0;cursor:pointer;transition:transform .15s,background .15s;display:block}
+.dots a:hover{transform:scale(1.3)}
+.dots a.on{background:var(--accent);transform:scale(1.35)}
+.dots a:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+/* ---- shell ---- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+.read{max-width:680px}
+.read p{margin:0 0 1.1em}
+section{padding:clamp(54px,8vh,104px) 0}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--accent-ink);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--accent)}
+h2{font-size:clamp(28px,4.6vw,46px);line-height:1.04;font-weight:800;letter-spacing:-.02em;margin:0 0 .5em;text-wrap:balance}
+h3{font-size:clamp(20px,2.4vw,24px);font-weight:700;letter-spacing:-.01em;margin:0 0 .4em;text-wrap:balance}
+.lead{font-size:clamp(19px,2.1vw,22px);color:var(--muted);line-height:1.55}
+.divider{height:1px;background:var(--line);border:none;margin:0}
+a{color:var(--accent-ink)}
+
+/* ---- hero ---- */
+.hero{padding-top:clamp(64px,11vh,120px);padding-bottom:clamp(40px,7vh,80px)}
+.brandline{display:flex;align-items:center;gap:12px;font-family:"Archivo",sans-serif;font-weight:700;font-size:13px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:clamp(34px,8vh,76px)}
+.brandline .sq{width:12px;height:12px;background:var(--accent);display:inline-block}
+.brandline .rule{flex:1;height:1px;background:var(--line)}
+.hero h1{font-family:"Archivo",sans-serif;font-weight:900;font-size:clamp(40px,8.5vw,92px);line-height:.96;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .sub{max-width:640px;margin:clamp(22px,3vh,32px) 0 0;font-size:clamp(19px,2.3vw,24px);color:var(--muted);line-height:1.5}
+.hero .meta{margin-top:clamp(34px,6vh,60px);display:flex;flex-wrap:wrap;gap:10px 26px;font-family:"Archivo",sans-serif;font-size:13.5px;color:var(--faint);letter-spacing:.02em}
+.hero .meta b{color:var(--ink);font-weight:700}
+.scrollcue{margin-top:clamp(30px,5vh,48px);font-family:"Archivo",sans-serif;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:9px}
+.scrollcue .arrow{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.scrollcue .arrow{animation:none}}
+
+/* ---- stat tiles ---- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:8px}
+.tile{background:var(--surface);padding:24px 22px}
+.tile .big{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(36px,5.5vw,52px);line-height:1;letter-spacing:-.02em}
+.tile.alarm .big{color:var(--accent)}
+.tile.water .big{color:var(--agua)}
+.tile .cap{margin-top:12px;font-size:15.5px;line-height:1.4;color:var(--muted)}
+.tile .cap b{color:var(--ink);font-weight:600}
+
+/* ---- chart ---- */
+.chartcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(22px,3vw,34px);margin-top:30px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:8px}
+.chart-title{font-family:"Archivo",sans-serif;font-weight:700;font-size:17px}
+.chart-sub{color:var(--muted);font-size:14.5px;margin-top:3px;max-width:52ch}
+.legend{display:flex;gap:18px;font-family:"Archivo",sans-serif;font-size:13.5px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:13px;height:13px;border-radius:3px;display:inline-block}
+.plot{margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,3vw,40px);align-items:end;position:relative;padding-top:18px}
+.gridlines{position:absolute;inset:18px 0 32px;pointer-events:none}
+.gridlines .gl{position:absolute;left:0;right:0;border-top:1px dashed var(--grid)}
+.gridlines .gl span{position:absolute;left:0;top:-9px;font-family:"Archivo",sans-serif;font-size:11px;color:var(--faint);background:var(--surface);padding-right:5px}
+.group{display:flex;flex-direction:column;align-items:center;gap:0;position:relative;z-index:1}
+.bars{display:flex;align-items:flex-end;justify-content:center;gap:10px;height:clamp(180px,30vh,250px);width:100%}
+.bar{width:38%;max-width:62px;border-radius:5px 5px 0 0;position:relative;display:flex;justify-content:center;transition:filter .15s;cursor:default}
+.bar:hover{filter:brightness(1.07)}
+.bar.nac{background:var(--s-nac)}
+.bar.bp{background:var(--s-bp)}
+.bar .val{position:absolute;top:-23px;font-family:"Archivo",sans-serif;font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+.glabel{margin-top:14px;font-family:"Archivo",sans-serif;font-weight:600;font-size:14px;text-align:center;color:var(--ink);border-top:2px solid var(--baseline);padding-top:12px;width:100%}
+.glabel small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.chart-foot{margin-top:20px;font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+
+/* ---- ciclo ---- */
+.ciclo-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(20px,4vw,48px);align-items:start;margin-top:34px}
+@media (max-width:860px){.ciclo-grid{grid-template-columns:1fr}}
+.stage-tabs{display:flex;flex-direction:column;gap:8px}
+.stage-tab{display:flex;gap:16px;align-items:flex-start;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;color:var(--ink);transition:border-color .15s,background .15s;width:100%}
+.stage-tab:hover{border-color:var(--line-strong)}
+.stage-tab.on{border-color:var(--accent);background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent)}
+.stage-tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.stage-tab .n{font-family:"Archivo",sans-serif;font-weight:800;font-size:22px;color:var(--accent);line-height:1;min-width:26px}
+.stage-tab .tt{display:block;font-family:"Archivo",sans-serif;font-weight:700;font-size:16.5px;line-height:1.25}
+.stage-tab .td{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.35}
+.stage-view{position:sticky;top:30px}
+.stage-canvas{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;align-items:center}
+.stage-canvas svg{width:100%;height:auto;max-width:360px}
+.stage-cap{margin-top:8px;width:100%}
+.stage-cap .lab{font-family:"Archivo",sans-serif;font-weight:700;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent-ink)}
+.stage-cap h3{margin:6px 0 8px}
+.stage-cap p{font-size:16px;color:var(--muted);margin:0 0 12px;line-height:1.5}
+.gendernote{background:color-mix(in srgb,var(--agua) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--agua) 30%,var(--line));border-radius:10px;padding:13px 15px;font-size:14.5px;line-height:1.45}
+.gendernote b{font-family:"Archivo",sans-serif;color:var(--agua-ink);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:4px}
+
+/* ---- matrix explorer ---- */
+.filters{margin-top:30px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.filter-row{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:9px 0}
+.filter-row+.filter-row{border-top:1px dashed var(--line)}
+.filter-row .flabel{font-family:"Archivo",sans-serif;font-weight:700;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);min-width:116px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-family:"Archivo",sans-serif;font-size:13.5px;font-weight:600;padding:5px 13px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .13s}
+.chip:hover{border-color:var(--accent);color:var(--ink)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.filterbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+.count{font-family:"Archivo",sans-serif;font-size:14px;color:var(--muted)}
+.count b{color:var(--ink);font-weight:700}
+.btn-clear{font-family:"Archivo",sans-serif;font-size:13px;font-weight:600;background:none;border:1px solid var(--line-strong);border-radius:8px;padding:6px 12px;color:var(--muted);cursor:pointer}
+.btn-clear:hover{border-color:var(--accent);color:var(--ink)}
+.btn-clear:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.prog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:16px}
+.prog{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:0;overflow:hidden;transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column}
+.prog.hidden{display:none}
+.prog-top{padding:17px 18px 14px;cursor:pointer;text-align:left;background:none;border:none;color:inherit;width:100%;font:inherit}
+.prog-top:hover{background:var(--surface-2)}
+.prog-top:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.prog .flagrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.prog .country{font-family:"Archivo",sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:6px}
+.prog .country .fg{font-size:15px}
+.prog .scale{font-family:"Archivo",sans-serif;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 13%,var(--surface));padding:3px 9px;border-radius:6px}
+.prog .pname{font-family:"Archivo",sans-serif;font-weight:700;font-size:17px;line-height:1.2;margin:0}
+.prog .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font-family:"Archivo",sans-serif;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.tag.gen{border-color:color-mix(in srgb,var(--agua) 40%,var(--line));color:var(--agua-ink);background:color-mix(in srgb,var(--agua) 10%,var(--surface))}
+.prog .expand-ind{font-family:"Archivo",sans-serif;font-size:12px;color:var(--faint);margin-top:12px;display:flex;align-items:center;gap:6px}
+.prog-detail{display:none;padding:0 18px 18px;font-size:15px;line-height:1.5;color:var(--muted);border-top:1px solid var(--line);margin-top:0;padding-top:14px}
+.prog.open .prog-detail{display:block}
+.prog.open{border-color:var(--accent);box-shadow:0 6px 24px -14px rgba(0,0,0,.3)}
+.prog-detail dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px}
+.prog-detail dt{font-family:"Archivo",sans-serif;font-weight:700;color:var(--faint);font-size:12px;letter-spacing:.03em;text-transform:uppercase;align-self:center}
+.prog-detail dd{margin:0;color:var(--ink)}
+.disc{margin-top:18px;font-size:13.5px;color:var(--faint);line-height:1.5;max-width:70ch}
+
+/* ---- tensiones ---- */
+.tens-list{display:flex;flex-direction:column;gap:16px;margin-top:34px}
+.tension{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,28px)}
+.tension .thead{display:flex;gap:14px;align-items:baseline;margin-bottom:16px}
+.tension .tnum{font-family:"Archivo",sans-serif;font-weight:800;font-size:15px;color:#fff;background:var(--ink);min-width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tension .ttl{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(19px,2.3vw,23px);letter-spacing:-.01em;line-height:1.15}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong);border-radius:11px;overflow:hidden;background:var(--surface-2)}
+.seg button{font-family:"Archivo",sans-serif;font-weight:700;font-size:14.5px;padding:12px 14px;border:none;background:none;color:var(--muted);cursor:pointer;transition:all .15s;line-height:1.25;border-right:1px solid var(--line-strong)}
+.seg button:last-child{border-right:none}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--accent);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.pole-body{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:620px){.pole-body{grid-template-columns:1fr}}
+.pole-box{border-radius:11px;padding:15px 17px;border:1px solid var(--line)}
+.pole-box.gain{background:color-mix(in srgb,var(--agua) 9%,var(--surface));border-color:color-mix(in srgb,var(--agua) 25%,var(--line))}
+.pole-box.cost{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 24%,var(--line))}
+.pole-box .plab{font-family:"Archivo",sans-serif;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:7px}
+.pole-box.gain .plab{color:var(--agua-ink)}
+.pole-box.cost .plab{color:var(--accent-ink)}
+.pole-box p{margin:0;font-size:15.5px;line-height:1.5}
+.example{margin-top:15px;font-size:14.5px;color:var(--muted);line-height:1.5;padding-left:14px;border-left:3px solid var(--line-strong)}
+.example b{font-family:"Archivo",sans-serif;color:var(--ink);font-weight:700;font-size:13px;letter-spacing:.02em}
+.reco{margin-top:16px;background:var(--surface-2);border-radius:10px;padding:13px 16px;font-size:15px;line-height:1.5}
+.reco b{font-family:"Archivo",sans-serif;color:var(--accent-ink);font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:4px}
+.tinvite{margin-top:16px;border:1.5px dashed var(--line-strong);border-radius:12px;padding:15px 18px;background:var(--surface-2);color:var(--muted);font-size:15.5px;line-height:1.45;display:flex;align-items:center;gap:13px}
+.tinvite .ar{font-family:"Archivo",sans-serif;color:var(--accent);font-weight:800;font-size:19px;line-height:1;flex:0 0 auto}
+.tcontent{display:none;animation:fadein .25s ease}
+.tension.chosen .tcontent{display:block}
+.tension.chosen .tinvite{display:none}
+@keyframes fadein{from{opacity:.4}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tcontent{animation:none}}
+
+/* ---- conclusiones ---- */
+.concl{background:var(--ink);color:var(--paper)}
+.concl .eyebrow{color:var(--accent)}
+.concl .eyebrow::before{background:var(--accent)}
+.concl h2{color:var(--paper)}
+.concl .lead{color:color-mix(in srgb,var(--paper) 72%,transparent)}
+.learns{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:color-mix(in srgb,var(--paper) 16%,var(--ink));border:1px solid color-mix(in srgb,var(--paper) 16%,var(--ink));border-radius:16px;overflow:hidden;margin-top:34px}
+.learn{background:var(--ink);padding:26px 24px}
+.learn:last-child{grid-column:1 / -1}
+.learn:last-child p{max-width:62ch}
+@media (max-width:640px){.learns{grid-template-columns:1fr}}
+.learn .ln{font-family:"Archivo",sans-serif;font-weight:800;font-size:15px;color:var(--accent);margin-bottom:12px}
+.learn h3{color:var(--paper);font-size:18px;margin-bottom:8px}
+.learn p{margin:0;font-size:15px;line-height:1.55;color:color-mix(in srgb,var(--paper) 66%,transparent)}
+.thesis{margin-top:38px;padding-top:34px;border-top:1px solid color-mix(in srgb,var(--paper) 18%,var(--ink));font-size:clamp(25px,4vw,42px);line-height:1.22;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+.thesis b{color:var(--accent);font-weight:700}
+
+/* ---- footer ---- */
+footer{padding:48px 0 60px;font-size:14px;color:var(--muted);line-height:1.6}
+footer .ftitle{font-family:"Archivo",sans-serif;font-weight:700;color:var(--ink);font-size:15px;margin-bottom:8px}
+footer a{color:var(--accent-ink)}
+
+/* theme toggle */
+.themebtn{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:16px;z-index:55;font-family:"Archivo",sans-serif;font-size:12px;font-weight:600;background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:7px 13px;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:7px}
+.themebtn:hover{color:var(--ink);border-color:var(--accent)}
+.themebtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<nav class="dots" id="dots" aria-label="Secciones"></nav>
+<button class="themebtn" id="themebtn" aria-label="Cambiar tema">◐ <span id="themelbl">Tema</span></button>
+
+<!-- HERO -->
+<header class="hero wrap" id="inicio">
+  <div class="brandline"><span class="sq"></span> CISUR · Informe de políticas públicas <span class="rule"></span> Mejoramiento habitacional</div>
+  <h1>Mejorar lo que <em>ya existe</em></h1>
+  <p class="sub">En los barrios populares, casi 8 de cada 10 viviendas no necesitan reemplazarse: necesitan mejorarse. Este es el déficit mayoritario del país —y el menos atendido.</p>
+  <div class="meta">
+    <span><b>12</b> programas analizados</span>
+    <span><b>3</b> países · Argentina, Chile, Colombia</span>
+    <span><b>7</b> tensiones de diseño</span>
+    <span>Fuente: CISUR, 2026</span>
+  </div>
+  <div class="scrollcue"><span class="arrow">↓</span> Recorré el informe</div>
+</header>
+
+<hr class="divider">
+
+<!-- MAGNITUD -->
+<section class="wrap" id="magnitud">
+  <div class="read">
+    <p class="eyebrow">01 · La magnitud</p>
+    <h2>El déficit que no se ve</h2>
+    <p class="lead">El problema habitacional no es sólo falta de viviendas nuevas. En los barrios populares, lo que predomina es el déficit <strong>cualitativo</strong>: viviendas que existen, pero no reúnen condiciones de habitabilidad. Ahí vive más del 10% de la población del país.</p>
+  </div>
+
+  <div class="tiles" style="margin-top:38px">
+    <div class="tile alarm"><div class="big num">6.467</div><div class="cap">barrios populares registrados en el país <b>(RENABAP, 2024)</b></div></div>
+    <div class="tile"><div class="big num">96,9%</div><div class="cap">de los hogares en barrios populares tiene <b>algún déficit habitacional</b></div></div>
+    <div class="tile water"><div class="big num">77%</div><div class="cap">no cuenta con un sistema de <b>agua y saneamiento</b> de calidad</div></div>
+    <div class="tile"><div class="big num">46%</div><div class="cap">de las viviendas relevadas <b>puede mejorarse</b> sin construir una nueva</div></div>
+  </div>
+
+  <div class="chartcard">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">Hogares con déficit habitacional, por tipo</div>
+        <div class="chart-sub">El déficit cualitativo —el que se resuelve mejorando la vivienda existente— es el más extendido, y se agudiza en los barrios populares.</div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--s-nac)"></i> Total nacional</span>
+        <span><i style="background:var(--s-bp)"></i> Barrios populares</span>
+      </div>
+    </div>
+    <div class="plot" id="plot" role="img" aria-label="Gráfico de barras: déficit total nacional 48,08% y barrios populares 96,93%; déficit cualitativo nacional 43,80% y barrios populares 78,59%; déficit cuantitativo nacional 4,29% y barrios populares 18,34%.">
+      <div class="gridlines" aria-hidden="true">
+        <div class="gl" style="bottom:100%"><span>100%</span></div>
+        <div class="gl" style="bottom:75%"><span>75%</span></div>
+        <div class="gl" style="bottom:50%"><span>50%</span></div>
+        <div class="gl" style="bottom:25%"><span>25%</span></div>
+        <div class="gl" style="bottom:0"><span>0</span></div>
+      </div>
+    </div>
+    <div class="chart-foot">El déficit <b>cuantitativo</b> (necesidad de vivienda nueva) afecta al 4,29% a nivel nacional. El <b>cualitativo</b> (necesidad de mejoramiento) llega al 43,80% nacional y al 78,59% en barrios populares: casi 8 de cada 10 viviendas.</div>
+  </div>
+  <p class="disc">Además, el 47,96% de los hogares en barrios populares presenta al menos dos problemas combinados a la vez —cohabitación, materiales deficientes, hacinamiento o saneamiento inadecuado— y el 56% habita viviendas sin materiales resistentes en piso, paredes o techo.</p>
+</section>
+
+<hr class="divider">
+
+<!-- CICLO -->
+<section class="wrap" id="ciclo">
+  <div class="read">
+    <p class="eyebrow">02 · Cómo se construye</p>
+    <h2>La vivienda crece por etapas</h2>
+    <p class="lead">En los barrios populares la vivienda casi nunca se construye de una vez: se autoconstruye de forma progresiva, a lo largo de años o décadas, según el ahorro familiar. Entender esa trayectoria es clave para decidir cuándo y cómo interviene una política.</p>
+  </div>
+
+  <div class="ciclo-grid">
+    <div class="stage-tabs" id="stageTabs" role="tablist" aria-label="Etapas de la autoconstrucción"></div>
+    <div class="stage-view">
+      <div class="stage-canvas">
+        <div id="stageSvg"></div>
+        <div class="stage-cap">
+          <div class="lab" id="stageLab"></div>
+          <h3 id="stageTitle"></h3>
+          <p id="stageDesc"></p>
+          <div class="gendernote"><b>Dimensión de género</b><span id="stageGender"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="disc">El principal cuello de botella es la postergación sistemática de las instalaciones (agua, saneamiento, electricidad) y de los núcleos húmedos. Sin acompañamiento técnico ni financiamiento continuo, el esfuerzo familiar se alarga y el costo final por metro cuadrado termina siendo mayor al de una obra planificada.</p>
+</section>
+
+<hr class="divider">
+
+<!-- MATRIZ -->
+<section class="wrap" id="programas">
+  <div class="read">
+    <p class="eyebrow">03 · El catálogo</p>
+    <h2>Doce programas, comparados</h2>
+    <p class="lead">El informe sistematiza doce programas de mejoramiento habitacional de distinta escala —nacional, provincial, local— en Argentina, Chile y Colombia. Filtrá por dimensión para reconocer patrones; tocá cada programa para ver su rasgo distintivo.</p>
+  </div>
+
+  <div class="filters" id="filters">
+    <div class="filter-row"><span class="flabel">País</span><div class="chips" data-dim="country"></div></div>
+    <div class="filter-row"><span class="flabel">Escala</span><div class="chips" data-dim="scale"></div></div>
+    <div class="filter-row"><span class="flabel">Financiamiento</span><div class="chips" data-dim="fin"></div></div>
+    <div class="filter-row"><span class="flabel">Ejecución</span><div class="chips" data-dim="exe"></div></div>
+    <div class="filter-row"><span class="flabel">Perspectiva de género</span><div class="chips" data-dim="gen"></div></div>
+  </div>
+  <div class="filterbar">
+    <div class="count" id="count"></div>
+    <button class="btn-clear" id="clearf" type="button">Limpiar filtros</button>
+  </div>
+  <div class="prog-grid" id="progGrid"></div>
+  <p class="disc" id="matrixDisc">La caracterización resume lo que el informe discute sobre cada programa. Donde el estudio no especifica una dimensión en el cuerpo del análisis, aparece como «s/d» (sin dato). La matriz completa con todas las dimensiones está en los anexos del informe original de CISUR.</p>
+</section>
+
+<hr class="divider">
+
+<!-- TENSIONES -->
+<section class="wrap" id="tensiones">
+  <div class="read">
+    <p class="eyebrow">04 · El marco de decisión</p>
+    <h2>Siete tensiones de diseño</h2>
+    <p class="lead">Ningún atributo aislado —la escala, el presupuesto, el modelo de gestión— explica por sí solo los resultados de un programa. El valor está en las combinaciones. Cada tensión es un trade-off: elegí un polo y mirá qué se gana, qué se resigna y qué programa lo ilustra.</p>
+  </div>
+  <div class="tens-list" id="tensList"></div>
+</section>
+
+<!-- CONCLUSIONES -->
+<section class="concl" id="conclusiones">
+  <div class="wrap">
+    <div class="read">
+      <p class="eyebrow">05 · Conclusiones</p>
+      <h2>No hay un modelo único</h2>
+      <p class="lead">El déficit cualitativo no es homogéneo, y por lo tanto tampoco deberían serlo las respuestas estatales. Estos son los aprendizajes prioritarios que el informe propone para diseñar futuras políticas.</p>
+    </div>
+    <div class="learns" id="learns"></div>
+    <p class="thesis">Una política efectiva asume la <b>diversificación estratégica</b>: combina herramientas múltiples según cada situación, y pone el conocimiento territorial en el centro del diseño.</p>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div class="ftitle">Sobre esta página</div>
+  <p>Visualización interactiva basada en el informe <em>Políticas públicas de mejoramiento habitacional</em> de CISUR (Centro para la Integración Socio Urbana), 2026. Los datos de déficit provienen del informe <em>Vivienda y déficit habitacional en Argentina</em> (Hermosa, F. et al., 2026) y del <em>Ciclo de vida de la vivienda autoconstruida</em> (Hábitat para la Humanidad Argentina, TECHO y Pro Hábitat XXI, 2021).</p>
+  <p style="margin-top:10px;color:var(--faint)">Las cifras y conclusiones pertenecen al informe original. Esta pieza reorganiza ese contenido para su lectura y exploración.</p>
+</footer>
+
+<script>
+/* ============ DATA ============ */
+const STAGES=[
+ {n:1,lab:"Etapa 1 · Implantación",title:"Asegurar el suelo",
+  desc:"Tras acceder al lote, la familia levanta de forma urgente un ambiente multifuncional de baja calidad —dormitorio, cocina y comedor a la vez— y una letrina exterior. La prioridad es garantizar la posesión del terreno y dejar de pagar alquileres informales.",
+  gender:"El baño precario exterior recae sobre todo en las mujeres, que asumen el acarreo de agua y las tareas de cuidado en condiciones de extrema precariedad."},
+ {n:2,lab:"Etapa 2 · Transición material",title:"De la chapa al ladrillo",
+  desc:"Se reemplazan los cerramientos transitorios por mampostería de ladrillo o bloques y se suman dormitorios para responder al crecimiento del grupo familiar, reduciendo el hacinamiento crítico.",
+  gender:"La reorganización de los dormitorios busca separar espacios, pero el baño y la cocina siguen postergados, sosteniendo la carga desigual del hogar."},
+ {n:3,lab:"Etapa 3 · Habitabilidad interna",title:"Baño y cocina definitivos",
+  desc:"Se prioriza el baño definitivo y la cocina, más terminaciones de piso, aislaciones y revoques. Aquí aparecen los sobrecostos de la falta de planificación: demoliciones, cambios forzados de función y pérdida de metros útiles.",
+  gender:"Recién en esta etapa se resuelven los núcleos húmedos —cuya ausencia pesó durante años, sobre todo, sobre las mujeres del hogar."},
+ {n:4,lab:"Etapa 4 · Instalaciones y ampliación",title:"Redes y crecimiento",
+  desc:"Culminan las redes internas de agua, saneamiento y electricidad embutida, junto con ampliaciones en altura o en los sectores libres del lote. El diferimiento de las instalaciones técnicas es uno de los principales cuellos de botella del ciclo.",
+  gender:"El retraso de las instalaciones hidrosanitarias reproduce riesgos sanitarios e incendios domésticos que afectan la vida cotidiana de toda la familia."}
+];
+
+const PROGRAMS=[
+ {id:"mipieza",name:"Mi Pieza",country:"ARG",scale:"Nacional",fin:"Subsidio",exe:"Autogestión",gen:"Estructurante",
+  nota:"Subsidio no reintegrable dirigido exclusivamente a mujeres, con más de 500.000 inscripciones. Requisitos simplificados que, aun siendo un programa nacional y masivo, lograron priorizar las situaciones más urgentes (BID, 2023). Las beneficiarias administran los recursos; se realizaban reuniones por barrio con promotores territoriales."},
+ {id:"pot",name:"Mejoramiento por cooperativas (POT)",country:"ARG",scale:"Nacional",fin:"Subsidio",exe:"Cooperativa",gen:"Priorización",
+  nota:"Proyectos de Obra Temprana de la SISU, ejecutados por cooperativas con inserción territorial. Incorporó la condición de mujer jefa de hogar como criterio de priorización y cupos de feminidades y disidencias en las cuadrillas. Articuló mejoras intradomiciliarias con obras de red de agua y saneamiento y núcleos húmedos."},
+ {id:"pisu",name:"PISU · BID",country:"ARG",scale:"Nacional",fin:"Subsidio",exe:"Empresa",gen:"No explícito",
+  nota:"Contratación centralizada de empresas para ejecutar miles de intervenciones distribuidas en barrios de todo el país. El informe lo señala como ejemplo de las dificultades de una ejecución empresaria concentrada frente a un déficit disperso en el territorio."},
+ {id:"mejorvivir",name:"Mejor Vivir",country:"ARG",scale:"Nacional",fin:"Subsidio",exe:"s/d",gen:"No explícito",
+  nota:"Programa federal creado por Nación que transfiere parte de sus responsabilidades a las provincias. Evidencia las tensiones entre una normativa central rígida y las particularidades territoriales: en Chaco debió dictarse una resolución para reorientar el programa hacia los quintiles de menores ingresos."},
+ {id:"bacrea",name:"Buenos Aires CREA",country:"ARG",scale:"Provincial",fin:"Crédito",exe:"Autogestión",gen:"No explícito",
+  nota:"Programa provincial de créditos para reformas, refacciones y ampliaciones. Con menores exigencias administrativas alcanza un mayor volumen de intervenciones, pero las definiciones técnicas y la ejecución quedan a cargo de los beneficiarios, con menor seguimiento y control de las obras."},
+ {id:"mercedes",name:"Mejoramiento de Viviendas · Mercedes",country:"ARG",scale:"Local",fin:"s/d",exe:"s/d",gen:"No explícito",
+  nota:"Programa municipal de la ciudad de Mercedes (PBA). Su cercanía territorial le permite revisar, acompañar y verificar condiciones caso por caso, propia de los programas de foco local."},
+ {id:"caba",name:"Mejoramiento de Viviendas · CABA",country:"ARG",scale:"Local",fin:"s/d",exe:"s/d",gen:"No explícito",
+  nota:"Programa local con fuerte asistencia técnica, pensado para villas densas donde la vivienda no puede leerse de forma aislada: una cubierta, una abertura o una ampliación inciden sobre la vivienda vecina, su ventilación y sus futuras conexiones a redes."},
+ {id:"manos",name:"Autogestión «Manos a la Obra»",country:"ARG",scale:"Local",fin:"s/d",exe:"Autogestión",gen:"No explícito",
+  nota:"Programa local de autogestión (CABA). La modalidad autogestiva permite que múltiples obras avancen en simultáneo y agiliza intervenciones de baja complejidad, sin depender de una única empresa o cuadrilla."},
+ {id:"habitab",name:"Programa de Habitabilidad",country:"CHL",scale:"Nacional",fin:"s/d",exe:"s/d",gen:"No explícito",
+  nota:"Programa nacional del FOSIS (Chile) orientado a mejorar condiciones de habitabilidad. Integra la muestra internacional para contrastar enfoques y modalidades de intervención."},
+ {id:"ds27",name:"Programa DS 27",country:"CHL",scale:"Nacional",fin:"s/d",exe:"Empresa",gen:"No explícito",
+  nota:"Programa del MINVU (Chile) con Entidades Patrocinantes que realizan el diagnóstico, elaboran los proyectos, acompañan a las familias en la postulación y coordinan la ejecución con una empresa constructora registrada: integra acompañamiento técnico y ejecución."},
+ {id:"lotes",name:"Lotes 9x18",country:"CHL",scale:"Local",fin:"s/d",exe:"s/d",gen:"No explícito",
+  nota:"Modelo integral de regeneración urbano-habitacional (PUC, Chile). Parte de reconocer una morfología barrial homogénea —lotes de un tamaño repetido— para anticipar problemas comunes y diseñar respuestas de densificación y crecimiento en altura sin desplazar a las familias."},
+ {id:"cambia",name:"Cambia Mi Casa",country:"COL",scale:"Nacional",fin:"s/d",exe:"Cooperativa",gen:"No explícito",
+  nota:"Programa nacional de Colombia. Exige acceso al sistema formal de saneamiento como requisito, lo que puede excluir viviendas dentro de un mismo barrio. Desarrolló un sistema de evaluación de unidades ejecutoras con adjudicación progresiva de obras, para asignar más trabajo sin sobreexigir a las organizaciones."}
+];
+
+const DIM_LABELS={
+ country:{ARG:"Argentina",CHL:"Chile",COL:"Colombia"},
+ scale:{Nacional:"Nacional",Provincial:"Provincial",Local:"Local"},
+ fin:{Subsidio:"Subsidio",Crédito:"Crédito","s/d":"s/d"},
+ exe:{Cooperativa:"Cooperativa",Empresa:"Empresa",Autogestión:"Autogestión","s/d":"s/d"},
+ gen:{Estructurante:"Estructurante",Priorización:"Priorización","No explícito":"No explícito"}
+};
+const FLAG={ARG:"🇦🇷",CHL:"🇨🇱",COL:"🇨🇴"};
+const DL={country:"País",scale:"Escala",fin:"Financiamiento",exe:"Ejecución",gen:"Género"};
+
+const TENSIONS=[
+ {n:1,title:"Elegibilidad: ¿las reglas priorizan la formalidad o la criticidad?",
+  poles:[
+   {name:"Requisitos formales",
+    gain:"Mayor trazabilidad, formalización y control administrativo. El dinero público se sigue con precisión.",
+    cost:"Reduce el universo de acceso. Exigir regularidad dominial, ingresos formales o saneamiento previo puede excluir justamente a las viviendas más deficitarias.",
+    ex:["Cambia Mi Casa (COL)","Exige acceso a saneamiento formal como requisito, lo que puede dejar afuera viviendas dentro del mismo barrio."]},
+   {name:"Criticidad habitacional",
+    gain:"La intervención se acerca a las situaciones más urgentes: hacinamiento, riesgo sanitario, déficit compuesto. Masividad y priorización pueden convivir.",
+    cost:"Menos exigencias documentales implican menor seguimiento y control si no se compensan con otros mecanismos.",
+    ex:["Mi Pieza (ARG)","Nacional, masivo y con requisitos simplificados, logró priorizar las situaciones más urgentes (BID, 2023)."]}
+  ],
+  reco:"Diseñar sistemas de elegibilidad que prioricen la criticidad habitacional por sobre la formalidad dominial, y simplificar requisitos en los programas de gran escala compensando con priorización interna por indicadores de déficit."},
+ {n:2,title:"Ejecución: ¿empresa contratista o ejecución de cercanía?",
+  poles:[
+   {name:"Empresa / contratista",
+    gain:"Estándares técnicos homogéneos y capacidad de obra consolidada.",
+    cost:"A una empresa tradicional le resulta estructuralmente difícil ejecutar obras pequeñas y dispersas en cientos de barrios distintos.",
+    ex:["PISU · BID (ARG)","Una contratación centralizada de empresas para miles de intervenciones dispersas difícilmente resultaba viable en esos términos."]},
+   {name:"Cooperativa / autogestión",
+    gain:"Capilaridad territorial, reducción de costos por redes locales, apropiación de las familias y capacidades que quedan instaladas en el barrio: oficios, organización, redes productivas.",
+    cost:"Crece la dificultad de sostener estándares de calidad y seguridad: exige dispositivos de asistencia técnica, verificación y seguimiento.",
+    ex:["POT cooperativas (ARG) · Cambia Mi Casa (COL)","Cambia Mi Casa evalúa a las unidades ejecutoras y les adjudica obra de forma progresiva, sin sobreexigirlas."]}
+  ],
+  reco:"Promover la autogestión asistida para intervenciones urgentes y de baja complejidad, y las cooperativas territoriales para mayor alcance; reforzar el apoyo técnico cuando la obra incluye instalaciones o rubros estructurales."},
+ {n:3,title:"Género: ¿criterio enunciativo o principio estructurante?",
+  poles:[
+   {name:"Criterio de priorización",
+    gain:"Ordena la asignación dentro de un universo amplio —por ejemplo, mujer jefa de hogar— sin rediseñar todo el programa.",
+    cost:"Si el beneficio se asigna a mujeres pero la ejecución se externaliza por completo, la titularidad cambia sin alterar necesariamente quién decide sobre la obra.",
+    ex:["POT cooperativas (ARG)","Mujer jefa de hogar como criterio de jerarquización, más cupos de feminidades y disidencias en las cuadrillas."]},
+   {name:"Principio estructurante",
+    gain:"Redefine el universo elegible y condiciona el resto del diseño. El mejoramiento se vuelve una herramienta de autonomía: las mujeres administran recursos y deciden prioridades.",
+    cost:"Exige coherencia en todas las dimensiones; si se combina con crédito, traslada a las mujeres el riesgo de endeudamiento.",
+    ex:["Mi Pieza (ARG)","Definió a las mujeres como población destinataria exclusiva; de 12 casos, el único que incorpora el género como categoría explícita de diseño."]}
+  ],
+  reco:"Incluir la perspectiva de género en todas las etapas —selección, diseño, ejecución y evaluación— y alinear la modalidad de financiamiento con las destinatarias: los subsidios evitan trasladarles riesgos financieros."},
+ {n:4,title:"Gestión: ¿centralización o descentralización?",
+  poles:[
+   {name:"Centralización",
+    gain:"Escala, criterios unificados, estándares homogéneos, continuidad operativa y estabilidad en los flujos de fondos. Valiosa en políticas de gran volumen.",
+    cost:"Puede perder lectura territorial y capacidad de adecuarse a contextos muy heterogéneos.",
+    ex:["Mi Pieza (ARG)","Normado y financiado por un organismo nacional que define los criterios de asignación."]},
+   {name:"Descentralización",
+    gain:"Adecuación al contexto local, articulación con otras políticas y mejor identificación de situaciones que los criterios generales no capturan.",
+    cost:"Más heterogeneidad y lentitud si se descentraliza todo a la vez; exige capacidades técnicas y administrativas consolidadas en provincias y municipios.",
+    ex:["Mejor Vivir (ARG)","Creado por Nación, transfiere responsabilidades a las provincias; su rigidez normativa generó adaptaciones informales (caso Chaco)."]}
+  ],
+  reco:"Centralizar reglas generales, criterios técnicos mínimos, sistemas de información y pagos; descentralizar el diagnóstico territorial, la articulación local y el seguimiento de obra. Sumar auditoría externa: menos de la mitad de los casos la tiene."},
+ {n:5,title:"Alcance: ¿sólo el interior de la vivienda o también el entorno?",
+  poles:[
+   {name:"Diagnóstico doméstico",
+    gain:"Más simple de operar y de estandarizar.",
+    cost:"Puede resolver una carencia puntual sin modificar las condiciones que producen o reproducen el déficit; deja afuera la conexión efectiva a los servicios.",
+    ex:["—","Cuando el diagnóstico es estrictamente doméstico, la infraestructura externa existe pero el déficit persiste dentro de la vivienda."]},
+   {name:"Vivienda + entorno",
+    gain:"Incorpora el ciclo constructivo, el tipo de barrio y la infraestructura. Permite financiar conexiones internas y núcleos húmedos, y anticipar problemas comunes.",
+    cost:"Requiere más información y mayor presencia técnica territorial.",
+    ex:["POT / PISU (ARG) · Lotes 9x18 (CHL)","Los POT combinaron obras dentro de la vivienda con redes de agua y saneamiento; 9x18 parte de la morfología barrial para densificar."]}
+  ],
+  reco:"Incorporar de forma sistemática información exterior a la vivienda y el ciclo constructivo, y considerar las conexiones intradomiciliarias y los núcleos húmedos como componentes centrales y financiables del mejoramiento."},
+ {n:6,title:"Presupuesto: ¿cobertura amplia o profundidad por vivienda?",
+  poles:[
+   {name:"Monto bajo · alta cobertura",
+    gain:"Permite llegar a muchos hogares y responder a déficits puntuales en contextos de déficit extendido.",
+    cost:"Resulta insuficiente frente a déficits severos o compuestos: falta de baño, instalaciones inexistentes, necesidad de ampliación o problemas de materialidad.",
+    ex:["Buenos Aires CREA (ARG)","Con menores exigencias alcanza mayor volumen, pero las definiciones técnicas quedan a cargo de los beneficiarios."]},
+   {name:"Monto alto · profundidad",
+    gain:"Financia intervenciones de alto alcance: ampliaciones, consolidaciones estructurales, núcleos húmedos, cubiertas, instalaciones completas.",
+    cost:"Con el mismo presupuesto total llega a menos hogares.",
+    ex:["—","El crédito habilita montos mayores pero exige capacidad de pago; el subsidio es más adecuado para el déficit cualitativo severo."]}
+  ],
+  reco:"Diferenciar líneas de financiamiento dentro de un mismo programa según el alcance; alinear la modalidad con la urgencia (subsidio para lo crítico, crédito para hogares con capacidad de pago) y evaluar por déficits reducidos, no por volumen ejecutado."},
+ {n:7,title:"Ambiente: ¿el riesgo excluye o orienta la intervención?",
+  poles:[
+   {name:"Riesgo como exclusión",
+    gain:"Evita invertir donde la permanencia parece inviable.",
+    cost:"Si el riesgo funciona como criterio automático de exclusión, deja sin respuesta a familias que seguirán habitando allí en situación de déficit crítico.",
+    ex:["—","La identificación de un riesgo no debe, por sí sola, justificar la ausencia de intervención."]},
+   {name:"Riesgo como criterio",
+    gain:"Orienta el tipo de obra. Si el riesgo es mitigable, el mejoramiento sostiene la permanencia segura: cubiertas, elevación de pisos, drenajes, instalaciones seguras, núcleos húmedos.",
+    cost:"Cuando el riesgo no es mitigable, exige evaluar la relocalización con garantías; si no es inmediata, trabajar en reducción de daños.",
+    ex:["—","La pregunta no es intervenir o no, sino con qué alcance, qué rubros y qué horizonte: mitigación, adaptación o permanencia segura."]}
+  ],
+  reco:"Incorporar la sustentabilidad ambiental como dimensión vinculante del diseño —agua y saneamiento, riesgo eléctrico, confort térmico, materiales adecuados— y financiar los rubros ambientalmente estructurantes, sin que el riesgo opere como exclusión automática."}
+];
+
+const LEARNS=[
+ {t:"Priorizar la criticidad",d:"Los sistemas de elegibilidad deberían priorizar la criticidad habitacional por sobre la formalidad dominial o los requisitos administrativos que excluyen a los hogares con mayores necesidades."},
+ {t:"Autogestión asistida y cooperativas",d:"La autogestión asistida resuelve rápido lo urgente y de baja complejidad; las obras de mayor alcance o riesgo encuentran en las cooperativas territoriales una ejecución que además fortalece capacidades y economías locales."},
+ {t:"Género estructurante",d:"La perspectiva de género debe estar en todo el programa, preferiblemente como dimensión estructurante, y aprovechar el mejoramiento para fortalecer la autonomía y las herramientas técnicas de las mujeres."},
+ {t:"Reconocer el ciclo y el entorno",d:"La etapa constructiva, la densidad, la infraestructura disponible y la relación con las viviendas linderas condicionan el tipo de intervención y el nivel de apoyo técnico requerido."},
+ {t:"Financiamiento según urgencia",d:"En situaciones de déficit severo o compuesto, los subsidios no reintegrables resultan más adecuados; el crédito sirve para hogares con capacidad de pago que no están en situación crítica."}
+];
+
+/* ============ CHART ============ */
+const CHART=[
+ {k:"Déficit total",sub:"algún déficit",nac:48.08,bp:96.93},
+ {k:"Cualitativo",sub:"mejoramiento",nac:43.80,bp:78.59},
+ {k:"Cuantitativo",sub:"vivienda nueva",nac:4.29,bp:18.34}
+];
+function fmt(n){return n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';}
+function renderChart(){
+ const plot=document.getElementById('plot');
+ CHART.forEach(g=>{
+  const el=document.createElement('div');el.className='group';
+  el.innerHTML=`<div class="bars">
+     <div class="bar nac" style="height:${g.nac}%" title="Total nacional · ${g.k}: ${fmt(g.nac)}"><span class="val">${fmt(g.nac)}</span></div>
+     <div class="bar bp" style="height:${g.bp}%" title="Barrios populares · ${g.k}: ${fmt(g.bp)}"><span class="val">${fmt(g.bp)}</span></div>
+    </div>
+    <div class="glabel">${g.k}<small>${g.sub}</small></div>`;
+  plot.appendChild(el);
+ });
+}
+
+/* ============ CICLO ============ */
+function houseSVG(stage){
+ const ink='var(--ill-ink)',wall='var(--ill-wall)',wall2='var(--ill-wall2)',roof='var(--ill-roof)',ground='var(--ill-ground)',warm='var(--ill-warm)',warm2='var(--ill-warm2)',AC='var(--accent)',AG='var(--agua)',glass='var(--aqua-soft)';
+ let s=`<svg viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vivienda autoconstruida en etapa ${stage} de 4">`;
+ s+=`<ellipse cx="190" cy="248" rx="158" ry="18" fill="${ink}" opacity="0.09"/>`;
+ s+=`<path d="M58 236 L254 236 L302 208 L106 208 Z" fill="${ground}"/>`;
+
+ if(stage===1){
+  const fx=122,fw=92,fy=152,fh=64;
+  s+=`<path d="M${fx+fw} ${fy} L${fx+fw+24} ${fy-15} L${fx+fw+24} ${fy+fh-15} L${fx+fw} ${fy+fh} Z" fill="${wall2}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  s+=`<rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" fill="${wall}" stroke="${ink}" stroke-width="2"/>`;
+  s+=`<g stroke="${ink}" stroke-width="1" opacity="0.16">`;
+  for(let x=fx+9;x<fx+fw;x+=9)s+=`<line x1="${x}" y1="${fy+2}" x2="${x}" y2="${fy+fh-2}"/>`;
+  s+=`</g>`;
+  s+=`<path d="M${fx-7} ${fy+3} L${fx+fw+3} ${fy+3} L${fx+fw+27} ${fy-17} L${fx+17} ${fy-17} Z" fill="${roof}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  s+=`<rect x="${fx+14}" y="${fy+26}" width="22" height="${fh-26}" fill="${warm2}" stroke="${ink}" stroke-width="1.6"/>`;
+  s+=`<circle cx="${fx+32}" cy="${fy+46}" r="1.6" fill="${ink}"/>`;
+  s+=`<rect x="${fx+54}" y="${fy+14}" width="20" height="16" fill="${glass}" stroke="${ink}" stroke-width="1.6"/>`;
+  s+=`<path d="M252 200 L252 236 L270 236 L270 200 L261 192 Z" fill="${wall2}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  s+=`<rect x="256" y="212" width="10" height="24" fill="${warm2}" stroke="${ink}" stroke-width="1.2"/>`;
+ } else {
+  const brick=stage===2, fF=brick?warm:wall, fS=brick?warm2:wall2;
+  if(stage>=3){
+   s+=`<path d="M62 158 L106 158 L130 142 L86 142 Z" fill="${roof}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+   s+=`<rect x="62" y="158" width="44" height="54" fill="${wall}" stroke="${ink}" stroke-width="2"/>`;
+   s+=`<rect x="62.5" y="188" width="43" height="23.5" fill="${AG}" opacity="0.15"/>`;
+   s+=`<line x1="62" y1="188" x2="106" y2="188" stroke="${AG}" stroke-width="1.5" opacity="0.55"/>`;
+   s+=`<rect x="74" y="168" width="20" height="16" fill="${glass}" stroke="${ink}" stroke-width="1.6"/>`;
+   s+=`<line x1="84" y1="168" x2="84" y2="184" stroke="${ink}" stroke-width="1"/>`;
+  }
+  s+=`<path d="M214 120 L240 104 L240 194 L214 212 Z" fill="${fS}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+  s+=`<rect x="106" y="120" width="108" height="92" fill="${fF}" stroke="${ink}" stroke-width="2"/>`;
+  if(brick){
+   s+=`<g stroke="${ink}" stroke-width="1" opacity="0.13">`;
+   for(let y=131;y<212;y+=11)s+=`<line x1="106" y1="${y}" x2="214" y2="${y}"/>`;
+   s+=`</g>`;
+   s+=`<g stroke="${ink}" stroke-width="1" opacity="0.1">`;
+   for(let y=120;y<196;y+=15)s+=`<line x1="214" y1="${y}" x2="240" y2="${y-15}"/>`;
+   s+=`</g>`;
+  }
+  if(stage<4){
+   s+=`<path d="M106 120 L214 120 L240 104 L132 104 Z" fill="${roof}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+   s+=`<path d="M110 116 L210 116 L236 100" fill="none" stroke="${ink}" stroke-width="2" opacity="0.4"/>`;
+  }
+  if(stage>=3)s+=`<line x1="106" y1="212" x2="240" y2="194" stroke="${ink}" stroke-width="3"/>`;
+  s+=`<rect x="146" y="162" width="26" height="50" fill="${AC}" stroke="${ink}" stroke-width="1.8"/>`;
+  s+=`<circle cx="150" cy="188" r="1.8" fill="#fff" opacity="0.85"/>`;
+  s+=`<rect x="180" y="148" width="24" height="26" fill="${glass}" stroke="${ink}" stroke-width="1.8"/>`;
+  s+=`<line x1="192" y1="148" x2="192" y2="174" stroke="${ink}" stroke-width="1.1"/><line x1="180" y1="161" x2="204" y2="161" stroke="${ink}" stroke-width="1.1"/>`;
+  if(stage>=3){
+   s+=`<rect x="116" y="148" width="22" height="26" fill="${glass}" stroke="${ink}" stroke-width="1.8"/>`;
+   s+=`<line x1="127" y1="148" x2="127" y2="174" stroke="${ink}" stroke-width="1.1"/>`;
+  }
+  s+=`<path d="M222 150 L234 143 L234 165 L222 172 Z" fill="${glass}" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  if(stage>=4){
+   s+=`<path d="M208 66 L234 50 L234 106 L208 120 Z" fill="${wall2}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+   s+=`<rect x="112" y="66" width="96" height="54" fill="${wall}" stroke="${ink}" stroke-width="2"/>`;
+   s+=`<path d="M112 66 L208 66 L234 50 L138 50 Z" fill="${roof}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
+   s+=`<rect x="124" y="82" width="22" height="24" fill="${glass}" stroke="${ink}" stroke-width="1.8"/><line x1="135" y1="82" x2="135" y2="106" stroke="${ink}" stroke-width="1.1"/>`;
+   s+=`<rect x="170" y="82" width="22" height="24" fill="${glass}" stroke="${ink}" stroke-width="1.8"/><line x1="181" y1="82" x2="181" y2="106" stroke="${ink}" stroke-width="1.1"/>`;
+   s+=`<path d="M205 44 L205 52 L238 52 L238 196" fill="none" stroke="${AG}" stroke-width="2.4" stroke-linecap="round"/>`;
+   s+=`<path d="M190 42 L190 30 Q190 26 205 26 Q220 26 220 30 L220 42 Z" fill="${ink}"/>`;
+   s+=`<ellipse cx="205" cy="44" rx="15" ry="5.5" fill="${ink}"/>`;
+   s+=`<ellipse cx="205" cy="30" rx="15" ry="5.5" fill="${wall2}" stroke="${ink}" stroke-width="1.5"/>`;
+  }
+ }
+ s+=`</svg>`;
+ return s;
+}
+let cicloStage=1;
+function renderStageTabs(){
+ const box=document.getElementById('stageTabs');box.innerHTML='';
+ STAGES.forEach(st=>{
+  const b=document.createElement('button');
+  b.className='stage-tab'+(st.n===cicloStage?' on':'');
+  b.setAttribute('role','tab');b.setAttribute('aria-selected',st.n===cicloStage);
+  b.innerHTML=`<span class="n">${st.n}</span><span><span class="tt">${st.title}</span><span class="td">${st.lab.split('· ')[1]}</span></span>`;
+  b.addEventListener('click',()=>{cicloStage=st.n;updateStage();snap();});
+  box.appendChild(b);
+ });
+}
+function updateStage(){
+ const st=STAGES[cicloStage-1];
+ document.getElementById('stageSvg').innerHTML=houseSVG(cicloStage);
+ document.getElementById('stageLab').textContent=st.lab;
+ document.getElementById('stageTitle').textContent=st.title;
+ document.getElementById('stageDesc').textContent=st.desc;
+ document.getElementById('stageGender').textContent=st.gender;
+ document.querySelectorAll('#stageTabs .stage-tab').forEach((b,i)=>{
+  const on=i+1===cicloStage;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);
+ });
+}
+
+/* ============ MATRIX ============ */
+const DIMS=['country','scale','fin','exe','gen'];
+let filters={country:new Set(),scale:new Set(),fin:new Set(),exe:new Set(),gen:new Set()};
+let openProg=null;
+function buildFilters(){
+ DIMS.forEach(dim=>{
+  const vals=[...new Set(PROGRAMS.map(p=>p[dim]))].sort((a,b)=>{
+   if(a==='s/d')return 1;if(b==='s/d')return -1;return 0;});
+  const cont=document.querySelector(`.chips[data-dim="${dim}"]`);
+  vals.forEach(v=>{
+   const c=document.createElement('button');c.className='chip';c.type='button';
+   c.textContent=DIM_LABELS[dim][v]||v;c.dataset.val=v;
+   c.setAttribute('aria-pressed','false');
+   c.addEventListener('click',()=>{
+    if(filters[dim].has(v)){filters[dim].delete(v);c.classList.remove('on');c.setAttribute('aria-pressed','false');}
+    else{filters[dim].add(v);c.classList.add('on');c.setAttribute('aria-pressed','true');}
+    applyFilters();snap();
+   });
+   cont.appendChild(c);
+  });
+ });
+}
+function buildCards(){
+ const grid=document.getElementById('progGrid');grid.innerHTML='';
+ PROGRAMS.forEach(p=>{
+  const card=document.createElement('div');card.className='prog';card.id='card-'+p.id;
+  const tags=[['exe',p.exe],['fin',p.fin]].filter(([d,v])=>v!=='s/d')
+    .map(([d,v])=>`<span class="tag">${DIM_LABELS[d][v]}</span>`).join('');
+  const genTag=p.gen!=='No explícito'?`<span class="tag gen">Género: ${p.gen}</span>`:'';
+  card.innerHTML=`
+   <button class="prog-top" aria-expanded="false" aria-controls="det-${p.id}">
+     <div class="flagrow">
+       <span class="country"><span class="fg">${FLAG[p.country]}</span>${DIM_LABELS.country[p.country]}</span>
+       <span class="scale">${p.scale}</span>
+     </div>
+     <p class="pname">${p.name}</p>
+     <div class="tags">${tags}${genTag}</div>
+     <div class="expand-ind"><span class="ei-tx">Ver detalle</span> <span aria-hidden="true">+</span></div>
+   </button>
+   <div class="prog-detail" id="det-${p.id}">
+     <div>${p.nota}</div>
+     <dl>
+       <dt>Escala</dt><dd>${p.scale}</dd>
+       <dt>Financiam.</dt><dd>${p.fin}</dd>
+       <dt>Ejecución</dt><dd>${p.exe}</dd>
+       <dt>Género</dt><dd>${p.gen}</dd>
+     </dl>
+   </div>`;
+  const btn=card.querySelector('.prog-top');
+  btn.addEventListener('click',()=>{
+   const isOpen=card.classList.contains('open');
+   document.querySelectorAll('.prog.open').forEach(o=>{
+    o.classList.remove('open');o.querySelector('.prog-top').setAttribute('aria-expanded','false');
+    o.querySelector('.ei-tx').textContent='Ver detalle';o.querySelector('.expand-ind span:last-child').textContent='+';
+   });
+   if(!isOpen){
+    card.classList.add('open');btn.setAttribute('aria-expanded','true');openProg=p.id;
+    card.querySelector('.ei-tx').textContent='Ocultar';card.querySelector('.expand-ind span:last-child').textContent='−';
+   }else{openProg=null;}
+   snap();
+  });
+  grid.appendChild(card);
+ });
+}
+function applyFilters(){
+ let shown=0;
+ PROGRAMS.forEach(p=>{
+  const vis=DIMS.every(d=>filters[d].size===0||filters[d].has(p[d]));
+  const card=document.getElementById('card-'+p.id);
+  card.classList.toggle('hidden',!vis);
+  if(vis)shown++;
+ });
+ const c=document.getElementById('count');
+ const active=DIMS.reduce((n,d)=>n+filters[d].size,0);
+ c.innerHTML=`Mostrando <b>${shown}</b> de <b>12</b> programas`+(active?` · ${active} filtro${active>1?'s':''} activo${active>1?'s':''}`:'');
+}
+function clearFilters(){
+ DIMS.forEach(d=>filters[d].clear());
+ document.querySelectorAll('.chip.on').forEach(c=>{c.classList.remove('on');c.setAttribute('aria-pressed','false');});
+ applyFilters();snap();
+}
+
+/* ============ TENSIONES ============ */
+let tensionPoles=TENSIONS.map(()=>-1);
+function renderTensions(){
+ const list=document.getElementById('tensList');list.innerHTML='';
+ TENSIONS.forEach((t,i)=>{
+  const card=document.createElement('div');card.className='tension';
+  card.innerHTML=`
+   <div class="thead"><span class="tnum">${t.n}</span><span class="ttl">${t.title}</span></div>
+   <div class="seg" role="tablist" aria-label="Polos de la tensión ${t.n}">
+     <button type="button" role="tab" data-p="0">${t.poles[0].name}</button>
+     <button type="button" role="tab" data-p="1">${t.poles[1].name}</button>
+   </div>
+   <div class="tinvite"><span class="ar">↑</span><span>Elegí un enfoque para ver qué se gana, qué se resigna y la recomendación del informe.</span></div>
+   <div class="tcontent">
+     <div class="pole-body">
+       <div class="pole-box gain"><div class="plab">▲ Qué se gana</div><p class="g-gain"></p></div>
+       <div class="pole-box cost"><div class="plab">▼ Qué se resigna</div><p class="g-cost"></p></div>
+     </div>
+     <div class="example"><b class="g-exname"></b> <span class="g-extext"></span></div>
+     <div class="reco"><b>Recomendación del informe</b>${t.reco}</div>
+   </div>`;
+  const btns=card.querySelectorAll('.seg button');
+  btns.forEach(b=>b.addEventListener('click',()=>{tensionPoles[i]=+b.dataset.p;updateTension(card,i);snap();}));
+  list.appendChild(card);
+  updateTension(card,i);
+ });
+}
+function updateTension(card,i){
+ const t=TENSIONS[i];const sel=tensionPoles[i];const chosen=(sel===0||sel===1);
+ card.classList.toggle('chosen',chosen);
+ card.querySelectorAll('.seg button').forEach(b=>{
+  const on=chosen&&+b.dataset.p===sel;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);
+ });
+ if(!chosen)return;
+ const pole=t.poles[sel];
+ card.querySelector('.g-gain').textContent=pole.gain;
+ card.querySelector('.g-cost').textContent=pole.cost;
+ card.querySelector('.g-exname').textContent=pole.ex[0]==='—'?'En el informe:':pole.ex[0];
+ card.querySelector('.g-extext').textContent=pole.ex[1];
+}
+
+/* ============ CONCLUSIONES ============ */
+function renderLearns(){
+ const box=document.getElementById('learns');box.innerHTML='';
+ LEARNS.forEach((l,i)=>{
+  const d=document.createElement('div');d.className='learn';
+  d.innerHTML=`<div class="ln">0${i+1}</div><h3>${l.t}</h3><p>${l.d}</p>`;
+  box.appendChild(d);
+ });
+}
+
+/* ============ NAV / PROGRESS / THEME ============ */
+const SECTIONS=[['inicio','Inicio'],['magnitud','Magnitud'],['ciclo','Ciclo'],['programas','Programas'],['tensiones','Tensiones'],['conclusiones','Conclusiones']];
+function buildDots(){
+ const d=document.getElementById('dots');
+ SECTIONS.forEach(([id,label])=>{
+  const a=document.createElement('a');a.href='#'+id;a.dataset.id=id;
+  a.setAttribute('role','link');a.setAttribute('aria-label',label);a.title=label;
+  d.appendChild(a);
+ });
+}
+function onScroll(){
+ const h=document.documentElement;
+ const max=h.scrollHeight-h.clientHeight;
+ const pct=max>0?(h.scrollTop/max)*100:0;
+ document.getElementById('progress').style.width=pct+'%';
+ let cur=SECTIONS[0][0];
+ for(const [id] of SECTIONS){
+  const el=document.getElementById(id);
+  if(el&&el.getBoundingClientRect().top<=h.clientHeight*0.35)cur=id;
+ }
+ document.querySelectorAll('#dots a').forEach(a=>a.classList.toggle('on',a.dataset.id===cur));
+}
+function initTheme(){
+ const btn=document.getElementById('themebtn');
+ btn.addEventListener('click',()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark=cur? cur==='dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+  document.getElementById('themelbl').textContent=dark?'Claro':'Oscuro';
+ });
+}
+
+/* ============ HOT STATE ============ */
+function snap(){
+ window.claude?.hot?.snapshot?.(()=>({
+  filters:Object.fromEntries(DIMS.map(d=>[d,[...filters[d]]])),
+  openProg,tensionPoles:[...tensionPoles],cicloStage
+ }));
+}
+function restore(data){
+ try{
+  if(data&&data.filters){DIMS.forEach(d=>{(data.filters[d]||[]).forEach(v=>filters[d].add(v));});}
+  if(data&&Array.isArray(data.tensionPoles)&&data.tensionPoles.length===TENSIONS.length)tensionPoles=data.tensionPoles.map(x=>x===1?1:(x===0?0:-1));
+  if(data&&(data.cicloStage>=1&&data.cicloStage<=4))cicloStage=data.cicloStage;
+ }catch(e){}
+}
+function start(data){
+ restore(data);
+ renderChart();
+ renderStageTabs();updateStage();
+ buildFilters();buildCards();
+ // reflect restored filters on chips
+ DIMS.forEach(d=>filters[d].forEach(v=>{
+  const c=document.querySelector(`.chips[data-dim="${d}"] .chip[data-val="${CSS.escape(v)}"]`);
+  if(c){c.classList.add('on');c.setAttribute('aria-pressed','true');}
+ }));
+ applyFilters();
+ if(data&&data.openProg){
+  const card=document.getElementById('card-'+data.openProg);
+  if(card){card.classList.add('open');openProg=data.openProg;
+   const b=card.querySelector('.prog-top');b.setAttribute('aria-expanded','true');
+   card.querySelector('.ei-tx').textContent='Ocultar';card.querySelector('.expand-ind span:last-child').textContent='−';}
+ }
+ renderTensions();renderLearns();buildDots();initTheme();
+ onScroll();
+ window.addEventListener('scroll',onScroll,{passive:true});
+ window.addEventListener('resize',onScroll,{passive:true});
+ document.getElementById('clearf').addEventListener('click',clearFilters);
+}
+const H=window.claude?.hot;
+if(H&&H.ready)H.ready(start);else start({});
+</script>
+</body>
+</html>
